@@ -596,12 +596,21 @@ export function UserDirectoryList({
     });
   }, []);
 
+  const openStudentDetail = useCallback((user: UserData) => {
+    router.push({
+      pathname: "/(admin)/student/[studentId]",
+      params: { studentId: user.id },
+    });
+  }, []);
+
   const openDirectoryDetail =
     role === "parent"
       ? openParentDetail
       : role === "teacher"
         ? openTeacherDetail
-        : undefined;
+        : role === "student"
+          ? openStudentDetail
+          : undefined;
 
   const openEdit = (user: UserData) => {
     setEditing(user);
@@ -802,7 +811,9 @@ export function UserDirectoryList({
       ? t("admin.teacherDetailSubtitle")
       : role === "parent"
         ? t("admin.parentDetailSubtitle")
-        : undefined;
+        : role === "student"
+          ? t("admin.studentDetailSubtitle")
+          : undefined;
 
   const renderBulkToolbar = () => {
     if (!supportsBulkDelete) return null;

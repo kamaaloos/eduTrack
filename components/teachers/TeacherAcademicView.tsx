@@ -5,6 +5,7 @@ import { router } from "expo-router";
 import type { useTeacherAcademic } from "../../hooks/useTeacherAcademic";
 import { DirectMessageCard } from "../messaging/DirectMessageCard";
 import { AuthContext } from "../../src/context/authContext";
+import { DailyLessonForm } from "../academic/DailyLessonForm";
 import { TeacherScreenShell } from "./TeacherScreenShell";
 import { TeacherAcademicClassCard } from "./academic/TeacherAcademicClassCard";
 import { TeacherAcademicTabs } from "./academic/TeacherAcademicTabs";
@@ -36,6 +37,13 @@ export function TeacherAcademicView(props: TeacherAcademicViewProps) {
     setSelectedStudentName,
     studentSelectorItems,
     remarkTypeOptions,
+    lessonSubject,
+    setLessonSubject,
+    lessonTitle,
+    setLessonTitle,
+    lessonDetails,
+    setLessonDetails,
+    publishingLesson,
     hwSubject,
     setHwSubject,
     hwTitle,
@@ -62,6 +70,7 @@ export function TeacherAcademicView(props: TeacherAcademicViewProps) {
     setAnnouncementTitle,
     announcementText,
     setAnnouncementText,
+    publishTodaysLesson,
     publishHomework,
     publishExam,
     publishRemark,
@@ -108,6 +117,21 @@ export function TeacherAcademicView(props: TeacherAcademicViewProps) {
           selectedClassId={selectedClassId}
           onSelectClass={setSelectedClassId}
         />
+
+        {activeTab === "lessons" ? (
+          <DailyLessonForm
+            classId={selectedClassId}
+            allowedSubjects={allowedSubjects}
+            subject={lessonSubject}
+            onSubjectChange={setLessonSubject}
+            title={lessonTitle}
+            onTitleChange={setLessonTitle}
+            details={lessonDetails}
+            onDetailsChange={setLessonDetails}
+            onPublish={publishTodaysLesson}
+            publishing={publishingLesson}
+          />
+        ) : null}
 
         {activeTab === "homework" ? (
           <TeacherHomeworkForm

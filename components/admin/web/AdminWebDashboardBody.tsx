@@ -301,8 +301,6 @@ export function AdminWebDashboardBody({
         </Pressable>
       </View>
 
-      {adminUid ? <SchoolTermCard adminUid={adminUid} /> : null}
-
       <View style={styles.grid}>
         {shortcuts.map((item, index) => (
           <View
@@ -319,6 +317,8 @@ export function AdminWebDashboardBody({
           </View>
         ))}
       </View>
+
+      {adminUid ? <SchoolTermCard adminUid={adminUid} /> : null}
 
       <View style={{ height: 32 }} />
     </ScrollView>

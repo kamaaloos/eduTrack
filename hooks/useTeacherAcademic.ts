@@ -15,6 +15,7 @@ import {
   notifyHomeworkPublished,
   notifyRemarkPublished,
 } from "../src/services/notificationEvents";
+import { publishDailyLesson } from "../src/services/dailyLessons";
 import { db } from "../src/services/firebase";
 import { loadStudentsForClass } from "../src/services/teacherStudents";
 import { loadSubjectsForTeacherClass } from "../src/services/teacherSubjects";
@@ -33,7 +34,7 @@ export function useTeacherAcademic() {
     teacherId,
   } = useTeacherClassesContext();
 
-  const [activeTab, setActiveTab] = useState<AcademicTab>("homework");
+  const [activeTab, setActiveTab] = useState<AcademicTab>("lessons");
   const [students, setStudents] = useState<any[]>([]);
   const [loadingStudents, setLoadingStudents] = useState(false);
   const [selectedStudentId, setSelectedStudentId] = useState("");
@@ -41,6 +42,10 @@ export function useTeacherAcademic() {
   const [rating, setRating] = useState("");
   const [remarkType, setRemarkType] = useState("");
   const [remarkText, setRemarkText] = useState("");
+  const [lessonSubject, setLessonSubject] = useState("");
+  const [lessonTitle, setLessonTitle] = useState("");
+  const [lessonDetails, setLessonDetails] = useState("");
+  const [publishingLesson, setPublishingLesson] = useState(false);
   const [hwSubject, setHwSubject] = useState("");
   const [hwTitle, setHwTitle] = useState("");
   const [hwDaysLeft, setHwDaysLeft] = useState("");
@@ -101,6 +106,7 @@ export function useTeacherAcademic() {
     void loadSubjectsForTeacherClass(teacherId, selectedClassId).then((subjects) => {
       setAllowedSubjects(subjects);
       if (subjects.length === 1) {
+        setLessonSubject(subjects[0]);
         setHwSubject(subjects[0]);
         setExamSubject(subjects[0]);
       }
@@ -155,6 +161,51 @@ export function useTeacherAcademic() {
       setActiveTab(tabParam as AcademicTab);
     }
   }, [tabParam]);
+
+  const publishTodaysLesson = async () => {
+    if (!selectedClassId) {
+      Alert.alert(t("teacher.academic.alerts.selectClass"));
+      return;
+    }
+    if (!lessonSubject || !allowedSubjects.length) {
+      Alert.alert(
+        t("teacher.academic.alerts.subjectRequired"),
+        t("teacher.academic.alerts.subjectRequiredMsg"),
+      );
+      return;
+    }
+    if (!lessonTitle.trim()) {
+      Alert.alert(t("teacher.academic.alerts.enterLessonTitle"));
+      return;
+    }
+
+    setPublishingLesson(true);
+    try {
+      await publishDailyLesson({
+        classId: selectedClassId,
+        subject: lessonSubject,
+        title: lessonTitle.trim(),
+        details: lessonDetails.trim(),
+        createdBy: user!.uid,
+        createdByName: userData?.name || t("common.teacher"),
+        createdByRole: "teacher",
+      });
+      Alert.alert(
+        t("common.success"),
+        t("teacher.academic.alerts.lessonPublished"),
+      );
+      setLessonTitle("");
+      setLessonDetails("");
+    } catch (error) {
+      console.error("Error publishing daily lesson:", error);
+      Alert.alert(
+        t("common.error"),
+        t("teacher.academic.alerts.publishLessonFailed"),
+      );
+    } finally {
+      setPublishingLesson(false);
+    }
+  };
 
   const publishHomework = async () => {
     if (!selectedClassId) {
@@ -374,6 +425,13 @@ export function useTeacherAcademic() {
     setSelectedStudentName,
     studentSelectorItems,
     remarkTypeOptions,
+    lessonSubject,
+    setLessonSubject,
+    lessonTitle,
+    setLessonTitle,
+    lessonDetails,
+    setLessonDetails,
+    publishingLesson,
     hwSubject,
     setHwSubject,
     hwTitle,
@@ -400,6 +458,7 @@ export function useTeacherAcademic() {
     setAnnouncementTitle,
     announcementText,
     setAnnouncementText,
+    publishTodaysLesson,
     publishHomework,
     publishExam,
     publishRemark,

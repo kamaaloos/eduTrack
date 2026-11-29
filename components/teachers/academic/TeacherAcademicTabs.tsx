@@ -8,6 +8,8 @@ import { teacherAcademicStyles as styles } from "./teacherAcademicStyles";
 type TeacherAcademicTabsProps = {
   activeTab: AcademicTab;
   onTabChange: (tab: AcademicTab) => void;
+  /** Limit which tabs render. Defaults to all academic tabs. */
+  visibleTabs?: AcademicTab[];
 };
 
 function TabButton({
@@ -53,8 +55,11 @@ function TabButton({
 export function TeacherAcademicTabs({
   activeTab,
   onTabChange,
+  visibleTabs,
 }: TeacherAcademicTabsProps) {
   const { t } = useTranslation();
+  const show = (tab: AcademicTab) =>
+    !visibleTabs || visibleTabs.includes(tab);
 
   return (
     <ScrollView
@@ -62,30 +67,46 @@ export function TeacherAcademicTabs({
       showsHorizontalScrollIndicator={false}
       style={styles.tabsRow}
     >
-      <TabButton
-        title={t("common.homework")}
-        value="homework"
-        activeTab={activeTab}
-        onPress={onTabChange}
-      />
-      <TabButton
-        title={t("common.exams")}
-        value="exams"
-        activeTab={activeTab}
-        onPress={onTabChange}
-      />
-      <TabButton
-        title={t("common.remarks")}
-        value="remarks"
-        activeTab={activeTab}
-        onPress={onTabChange}
-      />
-      <TabButton
-        title={t("common.announcements")}
-        value="announcements"
-        activeTab={activeTab}
-        onPress={onTabChange}
-      />
+      {show("lessons") ? (
+        <TabButton
+          title={t("teacher.academic.todaysLessonTab")}
+          value="lessons"
+          activeTab={activeTab}
+          onPress={onTabChange}
+        />
+      ) : null}
+      {show("homework") ? (
+        <TabButton
+          title={t("common.homework")}
+          value="homework"
+          activeTab={activeTab}
+          onPress={onTabChange}
+        />
+      ) : null}
+      {show("exams") ? (
+        <TabButton
+          title={t("common.exams")}
+          value="exams"
+          activeTab={activeTab}
+          onPress={onTabChange}
+        />
+      ) : null}
+      {show("remarks") ? (
+        <TabButton
+          title={t("common.remarks")}
+          value="remarks"
+          activeTab={activeTab}
+          onPress={onTabChange}
+        />
+      ) : null}
+      {show("announcements") ? (
+        <TabButton
+          title={t("common.announcements")}
+          value="announcements"
+          activeTab={activeTab}
+          onPress={onTabChange}
+        />
+      ) : null}
     </ScrollView>
   );
 }

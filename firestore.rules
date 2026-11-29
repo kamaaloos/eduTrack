@@ -656,6 +656,23 @@ service cloud.firestore {
         allow update, delete: if isAdmin()
           || (isTeacher() && teacherOwnsClass(classId));
       }
+
+      match /dailyLessons/{lessonId} {
+        allow read: if isAdmin()
+          || (isStudent() && studentClassId() == classId)
+          || (isTeacher() && teacherOwnsClass(classId))
+          || parentCanAccessClass(classId);
+
+        allow create, update: if isAdmin()
+          || (
+            isTeacher()
+            && teacherOwnsClass(classId)
+            && classScopedWrite(classId)
+          );
+
+        allow delete: if isAdmin()
+          || (isTeacher() && teacherOwnsClass(classId));
+      }
     }
 
     /* ---------------- RELATIONS ---------------- */

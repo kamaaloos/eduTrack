@@ -1,4 +1,5 @@
 export const ACADEMIC_TABS = [
+  "lessons",
   "homework",
   "exams",
   "remarks",
