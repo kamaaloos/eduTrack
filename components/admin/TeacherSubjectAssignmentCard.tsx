@@ -141,6 +141,8 @@ export function TeacherSubjectAssignmentCard() {
         selectedId={selectedTeacherId}
         onSelect={setSelectedTeacherId}
         disabled={busy}
+        searchable
+        searchPlaceholder={t("admin.searchTeachers")}
       />
 
       <Selector
@@ -149,6 +151,8 @@ export function TeacherSubjectAssignmentCard() {
         selectedId={selectedClassId}
         onSelect={setSelectedClassId}
         disabled={busy}
+        searchable
+        searchPlaceholder={t("admin.searchClasses")}
       />
 
       {selectedClassId && classSubjects.length === 0 ? (

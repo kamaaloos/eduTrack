@@ -36,6 +36,8 @@ export default function AdminLayout() {
             <Stack.Screen name="complaints" />
             <Stack.Screen name="teachers" />
             <Stack.Screen name="academic" />
+            <Stack.Screen name="attendance" />
+            <Stack.Screen name="learning" />
           </Stack>
         </RoleAppFrame>
         </AdminMenuProvider>

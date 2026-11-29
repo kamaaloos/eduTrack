@@ -248,6 +248,18 @@ export default function AdminDashboard() {
         route: "/(admin)/assignments",
       },
       {
+        key: "attendance",
+        label: t("admin.attendanceHubTitle"),
+        icon: "calendar-outline" as keyof typeof Ionicons.glyphMap,
+        route: "/(admin)/attendance",
+      },
+      {
+        key: "learning",
+        label: t("admin.learningHubTitle"),
+        icon: "book-outline" as keyof typeof Ionicons.glyphMap,
+        route: "/(admin)/learning",
+      },
+      {
         key: "analytics",
         label: t("admin.analytics"),
         icon: "bar-chart-outline" as keyof typeof Ionicons.glyphMap,

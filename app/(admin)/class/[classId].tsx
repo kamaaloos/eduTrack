@@ -27,11 +27,18 @@ export default function AdminClassDetailScreen() {
   const layout = usePlatformLayout();
   const { theme } = useSchoolTheme();
   const primary = theme.primaryColor;
-  const { classId: classIdParam } = useLocalSearchParams<{ classId: string }>();
+  const { classId: classIdParam, tab: tabParam } = useLocalSearchParams<{
+    classId: string;
+    tab?: string;
+  }>();
   const classId = String(classIdParam ?? "");
   const { classes, students, refreshAll, classesLoading, usersLoading } =
     useAdminData();
-  const [tab, setTab] = useState<ClassTab>("students");
+  const initialTab: ClassTab =
+    tabParam === "attendance" || tabParam === "performance"
+      ? tabParam
+      : "students";
+  const [tab, setTab] = useState<ClassTab>(initialTab);
 
   const classInfo = useMemo(
     () => classes.find((item) => item.id === classId),
@@ -130,7 +137,9 @@ export default function AdminClassDetailScreen() {
             {tab === "attendance" ? (
               <AdminClassAttendancePanel
                 classId={classId}
+                className={classTitle}
                 students={classStudents}
+                canMark
               />
             ) : null}
 

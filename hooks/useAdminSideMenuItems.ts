@@ -55,6 +55,18 @@ export function useAdminSideMenuItems(): AdminSideMenuItem[] {
         onPress: () => router.push("/(admin)/assignments"),
       },
       {
+        key: "attendance",
+        label: t("admin.attendanceHubTitle"),
+        icon: "calendar-outline",
+        onPress: () => router.push("/(admin)/attendance"),
+      },
+      {
+        key: "learning",
+        label: t("admin.learningHubTitle"),
+        icon: "book-outline",
+        onPress: () => router.push("/(admin)/learning"),
+      },
+      {
         key: "analytics",
         label: t("admin.analytics"),
         icon: "bar-chart-outline",

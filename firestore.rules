@@ -561,6 +561,31 @@ service cloud.firestore {
           || (isTeacher() && teacherOwnsClass(classId));
       }
 
+      match /homeworkAssessments/{assessmentId} {
+        allow read: if isAdmin()
+          || (isTeacher() && teacherOwnsClass(classId))
+          || (
+            isStudent()
+            && studentClassId() == classId
+            && resource.data.studentId == request.auth.uid
+          )
+          || (
+            isParent()
+            && resource.data.studentId != null
+            && parentOwnsStudent(resource.data.studentId)
+          );
+
+        allow create, update: if isAdmin()
+          || (
+            isTeacher()
+            && teacherOwnsClass(classId)
+            && classScopedWrite(classId)
+          );
+
+        allow delete: if isAdmin()
+          || (isTeacher() && teacherOwnsClass(classId));
+      }
+
       match /exams/{examId} {
         allow read: if isAdmin()
           || (isStudent() && studentClassId() == classId)

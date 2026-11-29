@@ -1,6 +1,7 @@
 import { Ionicons } from "@expo/vector-icons";
+import { useFocusEffect } from "@react-navigation/native";
 import { router } from "expo-router";
-import { useMemo, useState } from "react";
+import { useCallback, useMemo, useState } from "react";
 import { useTranslation } from "react-i18next";
 import {
   ActivityIndicator,
@@ -39,6 +40,7 @@ function ClassDirectoryCard({
   layout,
   subjectCountLabel,
   subjectsPreview,
+  teachersLabel,
   onOpen,
   onEdit,
   onDelete,
@@ -47,6 +49,7 @@ function ClassDirectoryCard({
   layout: ReturnType<typeof usePlatformLayout>;
   subjectCountLabel: string;
   subjectsPreview: string;
+  teachersLabel: string;
   onOpen: (cls: ClassData) => void;
   onEdit: (cls: ClassData) => void;
   onDelete: (cls: ClassData) => void;
@@ -70,6 +73,9 @@ function ClassDirectoryCard({
           <Text style={styles.meta}>
             {subjectCountLabel}
             {subjectsPreview}
+          </Text>
+          <Text style={styles.meta} numberOfLines={2}>
+            {t("admin.classTeachersColumn")}: {teachersLabel || "—"}
           </Text>
         </View>
         <Ionicons name="chevron-forward" size={20} color="#94A3B8" />
@@ -98,11 +104,25 @@ export function ClassDirectoryList() {
   const { t } = useTranslation();
   const layout = usePlatformLayout();
   const showTableLayout = layout.isDesktopWeb;
-  const { classes, classesLoading, updateClass, deleteClass } = useAdminData();
+  const {
+    classes,
+    classesLoading,
+    teachers,
+    updateClass,
+    deleteClass,
+    loadTeacherClassAssignments,
+    loadTeacherSubjectAssignments,
+  } = useAdminData();
   const [search, setSearch] = useState("");
   const [editing, setEditing] = useState<ClassData | null>(null);
   const [editName, setEditName] = useState("");
   const [saving, setSaving] = useState(false);
+  const [teacherClassLinks, setTeacherClassLinks] = useState<
+    { teacherId: string; classId: string }[]
+  >([]);
+  const [teacherSubjectLinks, setTeacherSubjectLinks] = useState<
+    { teacherId: string; classId: string }[]
+  >([]);
 
   const filtered = useMemo(() => {
     const q = search.trim().toLowerCase();
@@ -111,6 +131,63 @@ export function ClassDirectoryList() {
   }, [classes, search]);
 
   const pagination = usePaginatedList(filtered, showTableLayout ? 8 : 4, search);
+
+  const loadClassTeachers = useCallback(async () => {
+    try {
+      const [classLinks, subjectLinks] = await Promise.all([
+        loadTeacherClassAssignments(),
+        loadTeacherSubjectAssignments(),
+      ]);
+      setTeacherClassLinks(classLinks);
+      setTeacherSubjectLinks(
+        subjectLinks.map((row) => ({
+          teacherId: row.teacherId,
+          classId: row.classId,
+        })),
+      );
+    } catch (err) {
+      console.error("Load class teacher assignments:", err);
+    }
+  }, [loadTeacherClassAssignments, loadTeacherSubjectAssignments]);
+
+  useFocusEffect(
+    useCallback(() => {
+      void loadClassTeachers();
+    }, [loadClassTeachers]),
+  );
+
+  const classTeachersByClassId = useMemo(() => {
+    const teacherLabelById = Object.fromEntries(
+      teachers.map((teacher) => [
+        teacher.id,
+        teacher.name?.trim() || teacher.email || teacher.id,
+      ]),
+    ) as Record<string, string>;
+
+    const namesByClass = new Map<string, string[]>();
+    const pushTeacher = (classId: string, teacherId: string) => {
+      const name = teacherLabelById[teacherId];
+      if (!classId || !name) return;
+      const existing = namesByClass.get(classId) ?? [];
+      if (!existing.includes(name)) {
+        namesByClass.set(classId, [...existing, name]);
+      }
+    };
+
+    for (const link of teacherClassLinks) {
+      pushTeacher(link.classId, link.teacherId);
+    }
+    for (const link of teacherSubjectLinks) {
+      pushTeacher(link.classId, link.teacherId);
+    }
+
+    return Object.fromEntries(
+      [...namesByClass.entries()].map(([classId, names]) => [
+        classId,
+        names.join(", "),
+      ]),
+    ) as Record<string, string>;
+  }, [teacherClassLinks, teacherSubjectLinks, teachers]);
 
   const openClass = (cls: ClassData) => {
     router.push({
@@ -192,6 +269,7 @@ export function ClassDirectoryList() {
             layout={layout}
             subjectCountLabel={subjectCountLabel}
             subjectsPreview={subjectsPreview}
+            teachersLabel={classTeachersByClassId[item.id] || "—"}
             onOpen={openClass}
             onEdit={openEdit}
             onDelete={onDelete}
@@ -209,6 +287,9 @@ export function ClassDirectoryList() {
         </Text>
         <Text style={[styles.th, styles.colSubjects]}>
           {t("admin.classSubjectsColumn")}
+        </Text>
+        <Text style={[styles.th, styles.colTeachers]}>
+          {t("admin.classTeachersColumn")}
         </Text>
         <Text style={[styles.th, styles.colActions]}>
           {t("admin.directoryActionsColumn")}
@@ -236,6 +317,9 @@ export function ClassDirectoryList() {
             <Text style={[styles.tableCell, styles.colSubjects]} numberOfLines={2}>
               {subjectCountLabel}
               {subjectsPreview}
+            </Text>
+            <Text style={[styles.tableCell, styles.colTeachers]} numberOfLines={2}>
+              {classTeachersByClassId[item.id] || "—"}
             </Text>
             <View style={styles.colActions}>
               <View style={styles.actionsCompact}>
@@ -408,7 +492,8 @@ const styles = StyleSheet.create({
     letterSpacing: 0.4,
   },
   colName: { flex: 1.2, minWidth: 0 },
-  colSubjects: { flex: 2, minWidth: 0 },
+  colSubjects: { flex: 1.6, minWidth: 0 },
+  colTeachers: { flex: 1.4, minWidth: 0 },
   colActions: { width: 88, alignItems: "flex-end" },
   tableNameCell: {
     flexDirection: "row",

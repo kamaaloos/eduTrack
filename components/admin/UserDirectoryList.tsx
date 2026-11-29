@@ -172,10 +172,13 @@ function SelectionCheckbox({
 function UserDirectoryCard({
   item,
   layout,
+  showPhoneMeta,
   showClassMeta,
+  showClassTeacherMeta,
   showTeacherMeta,
   showParentMeta,
   classNameById,
+  classTeachersByClassId,
   teacherMetaById,
   parentNamesByStudentId,
   selected,
@@ -190,10 +193,13 @@ function UserDirectoryCard({
 }: {
   item: UserData;
   layout: ReturnType<typeof usePlatformLayout>;
+  showPhoneMeta: boolean;
   showClassMeta: boolean;
+  showClassTeacherMeta: boolean;
   showTeacherMeta: boolean;
   showParentMeta: boolean;
   classNameById: Record<string, string>;
+  classTeachersByClassId: Record<string, string>;
   teacherMetaById: Record<string, { classes: string; subjects: string }>;
   parentNamesByStudentId: Record<string, string>;
   selected?: boolean;
@@ -208,6 +214,9 @@ function UserDirectoryCard({
 }) {
   const { t } = useTranslation();
   const teacherMeta = teacherMetaById[item.id];
+  const classTeacherLabel = item.classId
+    ? classTeachersByClassId[item.classId]
+    : undefined;
 
   return (
     <AdminDirectoryHoverSurface
@@ -243,7 +252,9 @@ function UserDirectoryCard({
           <Text style={styles.email} numberOfLines={1}>
             {item.email || "—"}
           </Text>
-          {typeof item.phone === "string" && item.phone.trim() ? (
+          {showPhoneMeta &&
+          typeof item.phone === "string" &&
+          item.phone.trim() ? (
             <Text style={styles.meta} numberOfLines={1}>
               {item.phone.trim()}
             </Text>
@@ -252,6 +263,11 @@ function UserDirectoryCard({
             <Text style={styles.meta}>
               {t("common.class")}:{" "}
               {resolveClassDisplayName(item.classId, classNameById)}
+            </Text>
+          ) : null}
+          {showClassTeacherMeta ? (
+            <Text style={styles.meta} numberOfLines={2}>
+              {t("admin.classTeachersColumn")}: {classTeacherLabel || "—"}
             </Text>
           ) : null}
           {showParentMeta ? (
@@ -301,7 +317,9 @@ export function UserDirectoryList({
   const layout = usePlatformLayout();
   const showTableLayout = layout.isDesktopWeb;
   const showClassColumn = role === "student";
+  const showClassTeacherColumn = role === "student";
   const showParentColumn = role === "student";
+  const showPhoneColumn = role !== "student";
   const showTeacherColumns = role === "teacher";
   const supportsBulkDelete = role === "student" || role === "parent";
   const roleLabel = t(`common.${role}`);
@@ -312,6 +330,8 @@ export function UserDirectoryList({
     removeUser,
     classes,
     parents,
+    teachers,
+    loadTeacherClassAssignments,
     loadTeacherSubjectAssignments,
   } = useAdminData();
   const [search, setSearch] = useState("");
@@ -412,28 +432,20 @@ export function UserDirectoryList({
   );
 
   const loadTeacherMeta = useCallback(async () => {
-    if (role !== "teacher") return;
+    if (role !== "teacher" && role !== "student") return;
 
     try {
-      const [subjectLinks, classSnap] = await Promise.all([
+      const [subjectLinks, classLinks] = await Promise.all([
         loadTeacherSubjectAssignments(),
-        getDocs(collection(db, "teacherClasses")),
+        loadTeacherClassAssignments(),
       ]);
 
       setTeacherSubjectLinks(subjectLinks);
-      setTeacherClassLinks(
-        classSnap.docs.map((docSnap) => {
-          const data = docSnap.data();
-          return {
-            teacherId: data.teacherId as string,
-            classId: data.classId as string,
-          };
-        }),
-      );
+      setTeacherClassLinks(classLinks);
     } catch (err) {
       console.error("Load teacher directory assignments:", err);
     }
-  }, [loadTeacherSubjectAssignments, role]);
+  }, [loadTeacherClassAssignments, loadTeacherSubjectAssignments, role]);
 
   const loadParentLinks = useCallback(async () => {
     if (role !== "student" || !db) return;
@@ -526,6 +538,48 @@ export function UserDirectoryList({
     teacherClassLinks,
     teacherSubjectLinks,
     users,
+  ]);
+
+  const classTeachersByClassId = useMemo(() => {
+    if (!showClassTeacherColumn) {
+      return {} as Record<string, string>;
+    }
+
+    const teacherLabelById = Object.fromEntries(
+      teachers.map((teacher) => [
+        teacher.id,
+        teacher.name?.trim() || teacher.email || teacher.id,
+      ]),
+    ) as Record<string, string>;
+
+    const namesByClass = new Map<string, string[]>();
+    const pushTeacher = (classId: string, teacherId: string) => {
+      const name = teacherLabelById[teacherId];
+      if (!classId || !name) return;
+      const existing = namesByClass.get(classId) ?? [];
+      if (!existing.includes(name)) {
+        namesByClass.set(classId, [...existing, name]);
+      }
+    };
+
+    for (const link of teacherClassLinks) {
+      pushTeacher(link.classId, link.teacherId);
+    }
+    for (const link of teacherSubjectLinks) {
+      pushTeacher(link.classId, link.teacherId);
+    }
+
+    return Object.fromEntries(
+      [...namesByClass.entries()].map(([classId, names]) => [
+        classId,
+        names.join(", "),
+      ]),
+    ) as Record<string, string>;
+  }, [
+    showClassTeacherColumn,
+    teacherClassLinks,
+    teacherSubjectLinks,
+    teachers,
   ]);
 
   const openParentDetail = useCallback((user: UserData) => {
@@ -808,10 +862,13 @@ export function UserDirectoryList({
           key={item.id}
           item={item}
           layout={layout}
+          showPhoneMeta={showPhoneColumn}
           showClassMeta={showClassColumn}
+          showClassTeacherMeta={showClassTeacherColumn}
           showTeacherMeta={showTeacherColumns}
           showParentMeta={showParentColumn}
           classNameById={classNameById}
+          classTeachersByClassId={classTeachersByClassId}
           teacherMetaById={teacherMetaById}
           parentNamesByStudentId={parentNamesByStudentId}
           selected={selectedIds.includes(item.id)}
@@ -845,9 +902,16 @@ export function UserDirectoryList({
         <Text style={[styles.th, styles.colEmail]}>
           {t("admin.emailProfileLabel")}
         </Text>
-        <Text style={[styles.th, styles.colPhone]}>{t("admin.phoneLabel")}</Text>
+        {showPhoneColumn ? (
+          <Text style={[styles.th, styles.colPhone]}>{t("admin.phoneLabel")}</Text>
+        ) : null}
         {showClassColumn ? (
           <Text style={[styles.th, styles.colClass]}>{t("common.class")}</Text>
+        ) : null}
+        {showClassTeacherColumn ? (
+          <Text style={[styles.th, styles.colClassTeacher]}>
+            {t("admin.classTeachersColumn")}
+          </Text>
         ) : null}
         {showParentColumn ? (
           <Text style={[styles.th, styles.colParent]}>
@@ -907,14 +971,26 @@ export function UserDirectoryList({
           <Text style={[styles.tableCell, styles.colEmail]} numberOfLines={1}>
             {item.email || "—"}
           </Text>
-          <Text style={[styles.tableCell, styles.colPhone]} numberOfLines={1}>
-            {typeof item.phone === "string" && item.phone.trim()
-              ? item.phone.trim()
-              : "—"}
-          </Text>
+          {showPhoneColumn ? (
+            <Text style={[styles.tableCell, styles.colPhone]} numberOfLines={1}>
+              {typeof item.phone === "string" && item.phone.trim()
+                ? item.phone.trim()
+                : "—"}
+            </Text>
+          ) : null}
           {showClassColumn ? (
             <Text style={[styles.tableCell, styles.colClass]} numberOfLines={1}>
               {resolveClassDisplayName(item.classId, classNameById)}
+            </Text>
+          ) : null}
+          {showClassTeacherColumn ? (
+            <Text
+              style={[styles.tableCell, styles.colClassTeacher]}
+              numberOfLines={2}
+            >
+              {item.classId
+                ? classTeachersByClassId[item.classId] || "—"
+                : "—"}
             </Text>
           ) : null}
           {showParentColumn ? (
@@ -1296,6 +1372,7 @@ const styles = StyleSheet.create({
   colEmail: { flex: 1.4, minWidth: 0 },
   colPhone: { flex: 1, minWidth: 0 },
   colClass: { width: 88, minWidth: 0 },
+  colClassTeacher: { flex: 1.1, minWidth: 0 },
   colParent: { flex: 1.1, minWidth: 0 },
   colTeacherClass: { flex: 1, minWidth: 0 },
   colTeacherSubject: { flex: 1, minWidth: 0 },

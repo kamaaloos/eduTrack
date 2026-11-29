@@ -48,13 +48,14 @@ const ADMIN_GROUPS: WebThemedNavGroup[] = [
       "users",
       "classes",
       "assignments",
+      "attendance",
       "system",
     ],
   },
   {
     id: "academic",
     labelKey: "admin.webNavGroupAcademic",
-    keys: ["analytics", "performance", "certificates"],
+    keys: ["learning", "analytics", "performance", "certificates"],
   },
 ];
 
@@ -80,6 +81,8 @@ export function resolveAdminActiveKey(segments: string[]): string | null {
   if (path.includes("users") || path.includes("user-directory")) return "users";
   if (path.includes("classes") || path.includes("class-directory")) return "classes";
   if (path.includes("assignments")) return "assignments";
+  if (path.includes("attendance")) return "attendance";
+  if (path.includes("learning")) return "learning";
   if (path.includes("system")) return "system";
   if (path.includes("analytics")) return "analytics";
   if (path.includes("performance")) return "performance";

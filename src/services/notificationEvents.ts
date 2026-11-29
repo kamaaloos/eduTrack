@@ -211,6 +211,30 @@ export async function notifyGradePosted(params: {
   });
 }
 
+export async function notifyHomeworkAssessment(params: {
+  classId: string;
+  studentId: string;
+  studentName: string;
+  homeworkTitle: string;
+  status: "done" | "partial" | "not_done";
+  actorId?: string | null;
+}): Promise<void> {
+  const statusLabel =
+    params.status === "done"
+      ? "done"
+      : params.status === "partial"
+        ? "partially done"
+        : "not done";
+  await notifyStudentsAndParentsInClass({
+    classId: params.classId,
+    title: `Homework: ${params.studentName}`,
+    message: `${params.homeworkTitle} — ${statusLabel}`,
+    type: "homework_published",
+    actorId: params.actorId,
+    onlyStudentId: params.studentId,
+  });
+}
+
 export async function notifyTeachersParentAbsenceReport(params: {
   classId: string;
   studentId: string;
