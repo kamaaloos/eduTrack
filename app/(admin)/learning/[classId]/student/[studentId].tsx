@@ -17,31 +17,31 @@ import {
   TextInput,
   View,
 } from "react-native";
-import { ErrorBoundary } from "../../../../../../components/ErrorBoundary";
-import { AdminScreenShell } from "../../../../../../components/admin/AdminScreenShell";
-import { SchoolThemeButton } from "../../../../../../components/common/SchoolThemeButton";
-import { usePlatformLayout } from "../../../../../../hooks/usePlatformLayout";
-import { AuthContext } from "../../../../../../src/context/authContext";
-import { useAdminData } from "../../../../../../src/context/adminDataContext";
-import { useSchoolTheme } from "../../../../../../src/context/schoolThemeContext";
-import { adminScreenScrollStyle } from "../../../../../../src/constants/platformLayout";
-import { INNER_CARD_BORDER_GREEN } from "../../../../../../src/constants/innerCardBorders";
-import { db } from "../../../../../../src/services/firebase";
+import { ErrorBoundary } from "../../../../../components/ErrorBoundary";
+import { AdminScreenShell } from "../../../../../components/admin/AdminScreenShell";
+import { SchoolThemeButton } from "../../../../../components/common/SchoolThemeButton";
+import { usePlatformLayout } from "../../../../../hooks/usePlatformLayout";
+import { AuthContext } from "../../../../../src/context/authContext";
+import { useAdminData } from "../../../../../src/context/adminDataContext";
+import { useSchoolTheme } from "../../../../../src/context/schoolThemeContext";
+import { adminScreenScrollStyle } from "../../../../../src/constants/platformLayout";
+import { INNER_CARD_BORDER_GREEN } from "../../../../../src/constants/innerCardBorders";
+import { db } from "../../../../../src/services/firebase";
 import {
   loadStudentHomeworkAssessments,
   saveHomeworkAssessment,
   summarizeHomeworkAssessments,
   type HomeworkAssessment,
   type HomeworkAssessmentStatus,
-} from "../../../../../../src/services/homeworkAssessments";
+} from "../../../../../src/services/homeworkAssessments";
 import {
   notifyHomeworkAssessment,
   notifyRemarkPublished,
-} from "../../../../../../src/services/notificationEvents";
+} from "../../../../../src/services/notificationEvents";
 import {
   showErrorAlert,
   showSuccessAlert,
-} from "../../../../../../src/utils/confirmDialog";
+} from "../../../../../src/utils/confirmDialog";
 
 type HomeworkOption = { id: string; title: string };
 
