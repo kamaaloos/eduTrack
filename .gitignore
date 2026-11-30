@@ -65,7 +65,7 @@ yarn-error.*
 *.tsbuildinfo
 
 app-example
-
+play-store-key.json
 # local test output (optional)
 coverage/
 
