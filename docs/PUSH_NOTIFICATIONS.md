@@ -88,7 +88,8 @@ On logout, the app clears `expoPushToken` for that user so the device does not k
 | Token not saved | Firestore rules deployed? User logged in? |
 | Token saved, no push | School function deployed to **that** school project? Run `npm run verify:school -- <id>`. |
 | Push on Android only in foreground | Rebuild APK with EAS after adding `expo-notifications` |
-| No sound (Android) | Open **Settings → Apps → eduTrack → Notifications → Alerts** and enable sound. Reinstall after app update (channel settings are cached). Ensure `sendPushOnNotificationCreated` is redeployed. |
+| No sound (Android) | Channel id is `school-alerts` (School alerts). Open **Settings → Apps → [app] → Notifications → School alerts** and enable sound. After an app update that changes channel id, open the app once. Redeploy `sendPushOnNotificationCreated`. |
+| Bell only, no tray/alarm | In-app list works without push. Check: physical device build (not Expo Go/web), notification permission granted, `users/{uid}.expoPushToken` set, and `sendPushOnNotificationCreated` deployed on **that school** Firebase project. |
 | No sound (iOS) | Check silent mode / Focus. Allow notifications with **Sounds** enabled in iOS Settings → eduTrack. |
 | `DeviceNotRegistered` in function logs | User must open app again to refresh token |
 | `Permission denied while using the Eventarc Service Agent` | First 2nd-gen deploy — wait 5–10 min and redeploy; or fix IAM below |

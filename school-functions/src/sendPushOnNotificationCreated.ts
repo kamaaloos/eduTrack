@@ -19,18 +19,14 @@ type ExpoPushMessage = {
   sound: "default";
   priority: "high";
   channelId: string;
-  android?: {
-    channelId: string;
-    sound: "default";
-    priority: "max";
-  };
-  ios?: {
-    sound: "default";
-  };
+  badge?: number;
+  ttl?: number;
+  expiration?: number;
   data: Record<string, string>;
 };
 
-const PUSH_CHANNEL_ID = "edutrack-alerts";
+/** Must match app `PUSH_NOTIFICATION_CHANNEL_ID` / expo-notifications defaultChannel. */
+const PUSH_CHANNEL_ID = "school-alerts";
 
 async function sendExpoPush(message: ExpoPushMessage): Promise<void> {
   const response = await fetch("https://exp.host/--/api/v2/push/send", {
@@ -54,12 +50,17 @@ async function sendExpoPush(message: ExpoPushMessage): Promise<void> {
 
   const ticket = payload.data?.[0];
   if (ticket?.status === "error") {
-    throw new Error(ticket.message ?? "Expo push ticket error");
+    const details =
+      ticket.details != null ? ` ${JSON.stringify(ticket.details)}` : "";
+    throw new Error(`${ticket.message ?? "Expo push ticket error"}${details}`);
   }
 }
 
 export const sendPushOnNotificationCreated = onDocumentCreated(
-  "notifications/{notificationId}",
+  {
+    document: "notifications/{notificationId}",
+    region: "us-central1",
+  },
   async (event) => {
     const notificationId = event.params.notificationId;
     const data = event.data?.data() as NotificationDoc | undefined;
@@ -93,14 +94,9 @@ export const sendPushOnNotificationCreated = onDocumentCreated(
         sound: "default",
         priority: "high",
         channelId: PUSH_CHANNEL_ID,
-        android: {
-          channelId: PUSH_CHANNEL_ID,
-          sound: "default",
-          priority: "max",
-        },
-        ios: {
-          sound: "default",
-        },
+        badge: 1,
+        // Keep deliverable if device was briefly offline.
+        ttl: 60 * 60 * 24,
         data: {
           notificationId,
           type: data.type ?? "announcement",

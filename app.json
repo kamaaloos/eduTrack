@@ -64,7 +64,7 @@
         {
           "icon": "./assets/images/icon.png",
           "color": "#1E3A8A",
-          "defaultChannel": "edutrack-alerts"
+          "defaultChannel": "school-alerts"
         }
       ],
       "./plugins/withAdiRegistration",

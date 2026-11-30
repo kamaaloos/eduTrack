@@ -14,7 +14,8 @@ module.exports = ({ config }) => {
   const iosBundleId =
     process.env.EXPO_PUBLIC_IOS_BUNDLE_IDENTIFIER?.trim() ||
     (isDugsi ? "com.maylesoft.dugsi" : "com.maylesoft.edutrack");
-  const pushChannel = isDugsi ? "dugsi-alerts" : "edutrack-alerts";
+  // Must match src/services/pushNotifications.ts + school-functions channelId.
+  const pushChannel = "school-alerts";
   const iconPath = isDugsi
     ? "./assets/images/dugsi-icon.png"
     : "./assets/images/icon.png";

@@ -1,5 +1,6 @@
 import { router, useSegments } from "expo-router";
 import { useContext, useEffect, useRef } from "react";
+import { AppState, type AppStateStatus } from "react-native";
 import { AuthContext } from "../src/context/authContext";
 import {
   configureForegroundNotifications,
@@ -9,7 +10,7 @@ import {
 } from "../src/services/pushNotifications";
 
 /** Mount push hooks only after the user is on a role screen for a while. */
-const PUSH_SETUP_DELAY_MS = 3000;
+const PUSH_SETUP_DELAY_MS = 2500;
 
 const ROLE_ROUTE_GROUPS = new Set([
   "(students)",
@@ -43,20 +44,25 @@ export function usePushNotifications() {
       return;
     }
 
-    if (registeredUserIdRef.current === user.uid) return;
-
     let cancelled = false;
     let removeResponseListener: (() => void) | undefined;
 
-    const setupTimer = setTimeout(() => {
-      void registerForPushNotifications(user.uid)
+    const register = (prompt: boolean) => {
+      void registerForPushNotifications(user.uid, {
+        promptForPermission: prompt,
+      })
         .then((token) => {
           if (cancelled || !token) return;
           registeredUserIdRef.current = user.uid;
         })
         .catch((err) => {
-          console.warn("Push: silent registration failed", err);
+          console.warn("Push: registration failed", err);
         });
+    };
+
+    const setupTimer = setTimeout(() => {
+      // Prompt on first attempt so OS can show the system permission dialog.
+      register(registeredUserIdRef.current !== user.uid);
 
       void subscribeNotificationResponses(role, (route) => {
         try {
@@ -77,10 +83,18 @@ export function usePushNotifications() {
         });
     }, PUSH_SETUP_DELAY_MS);
 
+    const onAppState = (next: AppStateStatus) => {
+      if (next !== "active") return;
+      // Re-save token after user enables notifications in system Settings.
+      register(false);
+    };
+    const appSub = AppState.addEventListener("change", onAppState);
+
     return () => {
       cancelled = true;
       clearTimeout(setupTimer);
       removeResponseListener?.();
+      appSub.remove();
     };
   }, [loading, user?.uid, role, onRoleRoute]);
 }

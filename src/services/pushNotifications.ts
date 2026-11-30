@@ -8,8 +8,12 @@ export { notificationsRouteForRole } from "../utils/pushNotificationRoutes";
 
 type NotificationsModule = typeof import("expo-notifications");
 
-/** Android 8+ channel for remote push — must match Cloud Function channelId. */
-export const PUSH_NOTIFICATION_CHANNEL_ID = "edutrack-alerts";
+/**
+ * Android 8+ channel for remote push — must match Cloud Function `channelId`
+ * and app.config `defaultChannel`. Bumped from edutrack/dugsi-alerts so devices
+ * recreate the channel with sound (Android caches the first channel settings).
+ */
+export const PUSH_NOTIFICATION_CHANNEL_ID = "school-alerts";
 
 function isExpoGo(): boolean {
   return (
@@ -65,16 +69,19 @@ async function ensureAndroidChannel(
   if (Platform.OS !== "android") return;
 
   await Notifications.setNotificationChannelAsync(PUSH_NOTIFICATION_CHANNEL_ID, {
-    name: "Alerts",
-    description: "Homework, messages, and school updates",
+    name: "School alerts",
+    description: "Messages, broadcasts, homework, and school updates",
     importance: Notifications.AndroidImportance.MAX,
     vibrationPattern: [0, 250, 250, 250],
     lightColor: "#1E3A8A",
     sound: "default",
     enableVibrate: true,
+    enableLights: true,
     showBadge: true,
+    bypassDnd: false,
+    lockscreenVisibility: Notifications.AndroidNotificationVisibility.PUBLIC,
     audioAttributes: {
-      usage: Notifications.AndroidAudioUsage.NOTIFICATION,
+      usage: Notifications.AndroidAudioUsage.NOTIFICATION_RINGTONE,
       contentType: Notifications.AndroidAudioContentType.SONIFICATION,
     },
   });
@@ -186,7 +193,10 @@ export async function registerForPushNotifications(
 
   try {
     const Device = await loadDeviceModule();
-    if (!Device?.isDevice) return null;
+    if (!Device?.isDevice) {
+      console.warn("Push: skipped — not a physical device");
+      return null;
+    }
 
     const Notifications = await loadNotifications();
     if (!Notifications) return null;
@@ -194,13 +204,18 @@ export async function registerForPushNotifications(
     await ensureAndroidChannel(Notifications);
 
     const { status: currentStatus } = await Notifications.getPermissionsAsync();
-    const shouldPrompt =
-      options?.promptForPermission ?? currentStatus === "undetermined";
+    const prompt =
+      options?.promptForPermission !== false && currentStatus !== "granted";
 
-    const granted = shouldPrompt
+    const granted = prompt
       ? await requestPushPermissions()
-      : await hasPushPermissions();
-    if (!granted) return null;
+      : currentStatus === "granted";
+    if (!granted) {
+      console.warn("Push: notification permission not granted", {
+        status: currentStatus,
+      });
+      return null;
+    }
 
     const token = await getDevicePushToken();
     if (!token) return null;
