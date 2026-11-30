@@ -69,8 +69,12 @@ async function notifyTeachersInClass(params: {
   type: CreateNotificationInput["type"];
   studentId?: string | null;
   actorId?: string | null;
+  /** When set, only these teacher ids are notified (already resolved). */
+  teacherIds?: string[];
 }): Promise<void> {
-  const teacherIds = await getTeacherIdsForClass(params.classId);
+  const teacherIds = (
+    params.teacherIds ?? (await getTeacherIdsForClass(params.classId))
+  ).filter((id) => id && id !== params.actorId);
   if (teacherIds.length === 0) return;
 
   await createNotifications(
@@ -125,22 +129,113 @@ export async function notifyAnnouncementPublished(params: {
   preview: string;
   actorId?: string | null;
 }): Promise<void> {
-  await notifyStudentsAndParentsInClass({
-    classId: params.classId,
-    title: params.title || "New announcement",
-    message: params.preview,
-    type: "announcement",
-    actorId: params.actorId,
-  });
+  const title = params.title || "New announcement";
+  const message = params.preview;
+  await Promise.all([
+    notifyStudentsAndParentsInClass({
+      classId: params.classId,
+      title,
+      message,
+      type: "announcement",
+      actorId: params.actorId,
+    }),
+    notifyTeachersInClass({
+      classId: params.classId,
+      title,
+      message,
+      type: "announcement",
+      actorId: params.actorId,
+    }),
+  ]);
+}
+
+/**
+ * School-wide / multi-class broadcast: one push per unique student, parent, and teacher.
+ */
+export async function notifyBroadcastPublished(params: {
+  classIds: string[];
+  title: string;
+  preview: string;
+  actorId?: string | null;
+}): Promise<void> {
+  const classIds = [...new Set(params.classIds.filter(Boolean))];
+  if (classIds.length === 0) return;
+
+  const title = params.title || "New announcement";
+  const message = params.preview;
+  const actorId = params.actorId ?? null;
+
+  const studentSeen = new Set<string>();
+  const parentSeen = new Set<string>();
+  const teacherSeen = new Set<string>();
+  const inputs: CreateNotificationInput[] = [];
+
+  for (const classId of classIds) {
+    const [studentIds, teacherIds] = await Promise.all([
+      getStudentIdsInClass(classId),
+      getTeacherIdsForClass(classId),
+    ]);
+    const parentsByStudent = await getParentIdsForStudents(studentIds);
+
+    for (const studentId of studentIds) {
+      if (!studentSeen.has(studentId)) {
+        studentSeen.add(studentId);
+        inputs.push({
+          title,
+          message,
+          type: "announcement",
+          targetRole: "student",
+          targetUserId: studentId,
+          studentId,
+          classId,
+          actorId,
+        });
+      }
+
+      for (const parentId of parentsByStudent.get(studentId) ?? []) {
+        if (parentSeen.has(parentId)) continue;
+        parentSeen.add(parentId);
+        inputs.push({
+          title,
+          message,
+          type: "announcement",
+          targetRole: "parent",
+          targetUserId: parentId,
+          studentId,
+          classId,
+          actorId,
+        });
+      }
+    }
+
+    for (const teacherId of teacherIds) {
+      if (!teacherId || teacherId === actorId || teacherSeen.has(teacherId)) {
+        continue;
+      }
+      teacherSeen.add(teacherId);
+      inputs.push({
+        title,
+        message,
+        type: "announcement",
+        targetRole: "teacher",
+        targetUserId: teacherId,
+        studentId: null,
+        classId,
+        actorId,
+      });
+    }
+  }
+
+  await createNotifications(inputs);
 }
 
 export async function notifyDirectMessage(params: {
   classId: string;
   title: string;
   message: string;
-  targetRole: "student" | "parent";
+  targetRole: "student" | "parent" | "teacher";
   targetUserId: string;
-  studentId: string;
+  studentId?: string | null;
   actorId?: string | null;
 }): Promise<void> {
   await createNotifications([
@@ -150,7 +245,7 @@ export async function notifyDirectMessage(params: {
       type: "announcement",
       targetRole: params.targetRole,
       targetUserId: params.targetUserId,
-      studentId: params.studentId,
+      studentId: params.studentId ?? null,
       classId: params.classId,
       actorId: params.actorId ?? null,
     },

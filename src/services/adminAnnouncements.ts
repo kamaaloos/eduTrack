@@ -5,6 +5,7 @@ import {
   serverTimestamp,
 } from "firebase/firestore";
 import { db } from "./firebase";
+import { notifyBroadcastPublished } from "./notificationEvents";
 
 export type BroadcastAnnouncementParams = {
   title: string;
@@ -39,6 +40,7 @@ export async function publishAnnouncementToAllClasses(
 
   const errors: string[] = [];
   let published = 0;
+  const publishedClassIds: string[] = [];
 
   await Promise.all(
     classIds.map(async (classId) => {
@@ -56,6 +58,7 @@ export async function publishAnnouncementToAllClasses(
           createdAt: serverTimestamp(),
         });
         published++;
+        publishedClassIds.push(classId);
       } catch (err) {
         const className =
           (classesSnap.docs.find((d) => d.id === classId)?.data().name as
@@ -67,6 +70,19 @@ export async function publishAnnouncementToAllClasses(
       }
     }),
   );
+
+  if (publishedClassIds.length > 0) {
+    try {
+      await notifyBroadcastPublished({
+        classIds: publishedClassIds,
+        title,
+        preview: text.slice(0, 160),
+        actorId: params.adminId ?? null,
+      });
+    } catch (err) {
+      console.warn("Broadcast push notify failed:", err);
+    }
+  }
 
   return {
     classCount: classIds.length,

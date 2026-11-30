@@ -39,6 +39,11 @@ export async function loadAnnouncementsForTeacher(
 
         snap.docs.forEach((docSnap) => {
           const data = docSnap.data();
+          // School updates: admin broadcast to all classes only (not teacher posts).
+          const isAdminBroadcast =
+            data.broadcast === true || data.senderRole === "admin";
+          if (!isAdminBroadcast) return;
+
           results.push({
             id: docSnap.id,
             classId,
@@ -55,7 +60,19 @@ export async function loadAnnouncementsForTeacher(
     }),
   );
 
-  return results.sort(
+  // Broadcast writes one doc per class; show a single School update entry.
+  const deduped = new Map<string, TeacherAnnouncement>();
+  for (const item of results) {
+    const title = (item.title ?? "").trim().toLowerCase();
+    const body = (item.text ?? item.message ?? "").trim().toLowerCase();
+    const bucket = Math.floor(toMillis(item.createdAt) / 60_000);
+    const key = `${title}|${body}|${bucket}`;
+    if (!deduped.has(key)) {
+      deduped.set(key, item);
+    }
+  }
+
+  return Array.from(deduped.values()).sort(
     (a, b) => toMillis(b.createdAt) - toMillis(a.createdAt),
   );
 }
