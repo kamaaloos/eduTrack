@@ -51,6 +51,8 @@ module.exports = ({ config }) => {
     android: {
       ...config.android,
       package: androidPackage,
+      // Required for FCM / Expo push on Android (download from Firebase Console).
+      googleServicesFile: "./google-services.json",
       adaptiveIcon: {
         ...config.android?.adaptiveIcon,
         foregroundImage: logoPath,

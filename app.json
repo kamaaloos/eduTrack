@@ -16,7 +16,8 @@
         "foregroundImage": "./assets/images/edutrack-logo.png",
         "backgroundColor": "#FFFFFF"
       },
-      "package": "com.maylesoft.edutrack"
+      "package": "com.maylesoft.edutrack",
+      "googleServicesFile": "./google-services.json"
     },
     "web": {
       "bundler": "metro",
