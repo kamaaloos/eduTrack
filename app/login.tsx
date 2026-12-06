@@ -198,25 +198,27 @@ export default function Login() {
       return;
     }
 
-    if (selectedSchool?.id && selectedSchool.id !== "default") {
-      authLog("login:registryCheck:start", { schoolId: selectedSchool.id });
-      const registryEntry = await withTimeout(
-        getSchoolRegistryEntry(selectedSchool.id),
-        12_000,
-        "School registry check",
-      );
-      authLog("login:registryCheck:done", { found: Boolean(registryEntry) });
-      if (!registryEntry || !isSchoolEntitled(registryEntry)) {
-        setError(t("common.subscriptionExpired"));
-        return;
-      }
-    }
-
     setLoading(true);
     setAwaitingProfile(true);
     authLog("login:signIn:start");
 
     try {
+      if (selectedSchool?.id && selectedSchool.id !== "default") {
+        authLog("login:registryCheck:start", { schoolId: selectedSchool.id });
+        const registryEntry = await withTimeout(
+          getSchoolRegistryEntry(selectedSchool.id),
+          12_000,
+          "School registry check",
+        );
+        authLog("login:registryCheck:done", { found: Boolean(registryEntry) });
+        if (!registryEntry || !isSchoolEntitled(registryEntry)) {
+          setAwaitingProfile(false);
+          setLoading(false);
+          setError(t("common.subscriptionExpired"));
+          return;
+        }
+      }
+
       await signInWithEmailAndPassword(auth, email.toLowerCase(), password);
       authLog("login:signIn:done");
     } catch (err) {
@@ -224,9 +226,11 @@ export default function Login() {
       let message = t("auth.login.loginFailed");
 
       if (err instanceof Error) {
-        if (err.message.includes("invalid-email")) {
+        if (err.message.includes("timed out")) {
+          message = t("auth.login.schoolNotReady");
+        } else if (err.message.includes("invalid-email")) {
           message = t("auth.login.invalidEmailAuth");
-        } else if (err.message.includes("user-not-found")) {
+        } else if (err.message.includes("user-not-found") || err.message.includes("invalid-credential")) {
           message = t("auth.login.userNotFound");
         } else if (err.message.includes("wrong-password")) {
           message = t("auth.login.wrongPassword");

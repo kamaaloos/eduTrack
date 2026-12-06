@@ -5,9 +5,13 @@ import {
   deleteField,
   doc,
   getDoc,
+  getDocFromServer,
   getDocs,
+  getDocsFromServer,
   serverTimestamp,
   updateDoc,
+  type CollectionReference,
+  type DocumentReference,
 } from "firebase/firestore";
 import type { SchoolRecord } from "../types/school";
 import { registryDb } from "./firebase";
@@ -113,9 +117,27 @@ function requireRegistryDb() {
   return registryDb;
 }
 
+async function getDocsPreferServer(ref: CollectionReference) {
+  try {
+    return await getDocsFromServer(ref);
+  } catch (err) {
+    console.warn("admin school list getDocsFromServer failed, using cache:", err);
+    return getDocs(ref);
+  }
+}
+
+async function getDocPreferServer(ref: DocumentReference) {
+  try {
+    return await getDocFromServer(ref);
+  } catch (err) {
+    console.warn("admin school getDocFromServer failed, using cache:", err);
+    return getDoc(ref);
+  }
+}
+
 export async function listAllSchoolsForAdmin(): Promise<SchoolRecord[]> {
   const db = requireRegistryDb();
-  const snapshot = await getDocs(collection(db, COLLECTION));
+  const snapshot = await getDocsPreferServer(collection(db, COLLECTION));
   return snapshot.docs
     .map((docSnap) => mapSchoolRegistryDoc(docSnap.id, docSnap.data()))
     .filter((school): school is SchoolRecord => school !== null)
@@ -126,7 +148,7 @@ export async function getSchoolForAdmin(
   schoolId: string,
 ): Promise<SchoolRecord | null> {
   const db = requireRegistryDb();
-  const snap = await getDoc(doc(db, COLLECTION, schoolId));
+  const snap = await getDocPreferServer(doc(db, COLLECTION, schoolId));
   if (!snap.exists()) return null;
   return mapSchoolRegistryDoc(snap.id, snap.data());
 }

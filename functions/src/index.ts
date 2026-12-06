@@ -7,6 +7,7 @@ import {
 } from "./schoolSubscriptionEnforcement";
 import {
   assertRegistrySuperAdmin,
+  ensureAdminApp,
   getRegistryDb,
   syncAllSchoolUserCounts,
   syncSchoolUserCount,
@@ -37,12 +38,16 @@ export const enforceSchoolSubscriptionsScheduled = onSchedule(
 export const refreshSchoolSubscriptions = onCall(
   { invoker: "public" },
   async (request) => {
+    ensureAdminApp();
     if (!request.auth?.uid) {
       throw new HttpsError("unauthenticated", "Sign in required.");
     }
 
     try {
-      await assertRegistrySuperAdmin(request.auth.uid);
+      await assertRegistrySuperAdmin(
+        request.auth.uid,
+        request.auth.token as Record<string, unknown>,
+      );
     } catch (err) {
       const detail =
         err instanceof Error ? err.message : "Super admin required.";
@@ -92,12 +97,16 @@ export const syncSchoolUserCountsScheduled = onSchedule(
 export const refreshSchoolUserCounts = onCall(
   { invoker: "public" },
   async (request) => {
+    ensureAdminApp();
     if (!request.auth?.uid) {
       throw new HttpsError("unauthenticated", "Sign in required.");
     }
 
     try {
-      await assertRegistrySuperAdmin(request.auth.uid);
+      await assertRegistrySuperAdmin(
+        request.auth.uid,
+        request.auth.token as Record<string, unknown>,
+      );
     } catch (err) {
       const detail =
         err instanceof Error ? err.message : "Super admin required.";

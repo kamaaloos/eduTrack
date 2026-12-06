@@ -1,6 +1,7 @@
 import { Ionicons } from "@expo/vector-icons";
+import { useFocusEffect } from "@react-navigation/native";
 import { router } from "expo-router";
-import { useRef, useState } from "react";
+import { useCallback, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import {
   ActivityIndicator,
@@ -80,6 +81,12 @@ export default function SelectSchoolScreen() {
       setLogoTapCount(0);
     }, PLATFORM_ADMIN_TAP_WINDOW_MS);
   };
+
+  useFocusEffect(
+    useCallback(() => {
+      void reloadSchools();
+    }, [reloadSchools]),
+  );
 
   const onRefresh = async () => {
     setRefreshing(true);

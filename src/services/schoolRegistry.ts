@@ -2,9 +2,13 @@ import {
   collection,
   doc,
   getDoc,
+  getDocFromServer,
   getDocs,
+  getDocsFromServer,
   query,
   where,
+  type Query,
+  type DocumentReference,
 } from "firebase/firestore";
 import type { SchoolFirebaseConfig, SchoolRecord } from "../types/school";
 import { isSchoolEntitled } from "../utils/schoolSubscriptionAccess";
@@ -22,6 +26,25 @@ function withTimeout<T>(promise: Promise<T>, ms: number, label: string): Promise
   ]);
 }
 
+/** Prefer server data; fall back to cache so login still works offline/flaky network. */
+async function getDocsPreferServer<T>(q: Query) {
+  try {
+    return await getDocsFromServer(q);
+  } catch (err) {
+    console.warn("schoolRegistry getDocsFromServer failed, using cache:", err);
+    return getDocs(q);
+  }
+}
+
+async function getDocPreferServer(ref: DocumentReference) {
+  try {
+    return await getDocFromServer(ref);
+  } catch (err) {
+    console.warn("schoolRegistry getDocFromServer failed, using cache:", err);
+    return getDoc(ref);
+  }
+}
+
 export async function loadActiveSchools(): Promise<SchoolRecord[]> {
   if (registryDb) {
     try {
@@ -30,7 +53,7 @@ export async function loadActiveSchools(): Promise<SchoolRecord[]> {
         where("active", "==", true),
       );
       const snapshot = await withTimeout(
-        getDocs(schoolsQuery),
+        getDocsPreferServer(schoolsQuery),
         5000,
         "schoolRegistry load",
       );
@@ -85,7 +108,7 @@ export async function getSchoolRegistryEntry(
 > {
   if (!schoolId || schoolId === "default" || !registryDb) return null;
   try {
-    const snap = await getDoc(doc(registryDb, COLLECTION, schoolId));
+    const snap = await getDocPreferServer(doc(registryDb, COLLECTION, schoolId));
     if (!snap.exists()) return null;
     const mapped = mapSchoolRegistryDoc(snap.id, snap.data());
     if (!mapped) return null;

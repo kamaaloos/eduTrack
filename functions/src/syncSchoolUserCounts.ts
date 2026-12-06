@@ -1,4 +1,4 @@
-import { getApps, initializeApp } from "firebase-admin/app";
+import { getApp, getApps, initializeApp } from "firebase-admin/app";
 import { getAuth } from "firebase-admin/auth";
 import { FieldValue, getFirestore } from "firebase-admin/firestore";
 import { logger } from "firebase-functions";
@@ -20,8 +20,11 @@ export type SyncSchoolResult = {
   error?: string;
 };
 
-function ensureAdminApp() {
-  if (getApps().length === 0) {
+/** Ensure the default Admin app exists (named apps alone do not count). */
+export function ensureAdminApp() {
+  try {
+    getApp();
+  } catch {
     initializeApp();
   }
 }
@@ -32,6 +35,7 @@ function getRegistryDb() {
 }
 
 export function getSchoolFirestore(projectId: string) {
+  ensureAdminApp();
   const appName = `edutrack-school-${projectId}`;
   const existing = getApps().find((app) => app.name === appName);
   const app =
@@ -116,7 +120,18 @@ function isSuperAdminRole(value: unknown): boolean {
   return normalizeSuperAdminRole(value) === "superadmin";
 }
 
-export async function assertRegistrySuperAdmin(uid: string): Promise<void> {
+export async function assertRegistrySuperAdmin(
+  uid: string,
+  authToken?: Record<string, unknown> | null,
+): Promise<void> {
+  ensureAdminApp();
+
+  // Custom claims travel on the ID token — prefer this so mobile/web don't
+  // depend only on a Firestore read after setCustomUserClaims + re-login.
+  if (isSuperAdminRole(authToken?.role)) {
+    return;
+  }
+
   const registryDb = getRegistryDb();
   const profile = await registryDb.collection("users").doc(uid).get();
   const profileRole = profile.data()?.role ?? null;
@@ -124,19 +139,23 @@ export async function assertRegistrySuperAdmin(uid: string): Promise<void> {
     return;
   }
 
+  let claimsRole: unknown = null;
   try {
     const authUser = await getAuth().getUser(uid);
-    if (isSuperAdminRole(authUser.customClaims?.role)) {
+    claimsRole = authUser.customClaims?.role ?? null;
+    if (isSuperAdminRole(claimsRole)) {
       return;
     }
   } catch {
     // Auth user missing — fall through to permission_denied.
   }
 
-  logger.warn("assertRegistrySuperAdmin denied", {
+  logger.error("assertRegistrySuperAdmin denied", {
     uid,
     profileExists: profile.exists,
     profileRole,
+    tokenRole: authToken?.role ?? null,
+    claimsRole,
   });
 
   if (!profile.exists) {

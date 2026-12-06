@@ -30,12 +30,15 @@ function parseCallableError(err: unknown): Error {
   if (err instanceof FirebaseError) {
     if (err.code === "functions/permission-denied") {
       // Prefer server detail (role mismatch / missing profile) when present.
-      const serverMessage = err.message?.replace(/^Firebase:\s*/i, "").trim();
+      const serverMessage = err.message
+        ?.replace(/^Firebase:\s*/i, "")
+        .replace(/\s*\(functions\/permission-denied\)\.?$/i, "")
+        .trim();
       if (
         serverMessage &&
-        (serverMessage.includes("users/") ||
-          serverMessage.includes("role mismatch") ||
-          serverMessage.includes("profile missing"))
+        serverMessage.length > 0 &&
+        !/^permission[- ]denied$/i.test(serverMessage) &&
+        serverMessage.toLowerCase() !== "super admin required."
       ) {
         return new Error(serverMessage);
       }
