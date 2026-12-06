@@ -78,6 +78,7 @@ export async function publishAnnouncementToAllClasses(
         title,
         preview: text.slice(0, 160),
         actorId: params.adminId ?? null,
+        senderName: params.adminName ?? "Admin",
       });
     } catch (err) {
       console.warn("Broadcast push notify failed:", err);

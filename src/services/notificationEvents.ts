@@ -123,14 +123,28 @@ export async function notifyExamPublished(params: {
   });
 }
 
+/** Push/in-app copy: sender as title (tray headline), content as body. */
+function announcementNotifyCopy(params: {
+  title: string;
+  preview: string;
+  senderName?: string | null;
+}): { title: string; message: string } {
+  const sender = (params.senderName ?? "").trim() || "School";
+  const headline = (params.title ?? "").trim() || "New message";
+  const preview = (params.preview ?? "").trim();
+  const message =
+    preview && preview !== headline ? `${headline}: ${preview}` : preview || headline;
+  return { title: sender, message };
+}
+
 export async function notifyAnnouncementPublished(params: {
   classId: string;
   title: string;
   preview: string;
   actorId?: string | null;
+  senderName?: string | null;
 }): Promise<void> {
-  const title = params.title || "New announcement";
-  const message = params.preview;
+  const { title, message } = announcementNotifyCopy(params);
   await Promise.all([
     notifyStudentsAndParentsInClass({
       classId: params.classId,
@@ -157,12 +171,12 @@ export async function notifyBroadcastPublished(params: {
   title: string;
   preview: string;
   actorId?: string | null;
+  senderName?: string | null;
 }): Promise<void> {
   const classIds = [...new Set(params.classIds.filter(Boolean))];
   if (classIds.length === 0) return;
 
-  const title = params.title || "New announcement";
-  const message = params.preview;
+  const { title, message } = announcementNotifyCopy(params);
   const actorId = params.actorId ?? null;
 
   const studentSeen = new Set<string>();
@@ -237,11 +251,17 @@ export async function notifyDirectMessage(params: {
   targetUserId: string;
   studentId?: string | null;
   actorId?: string | null;
+  senderName?: string | null;
 }): Promise<void> {
+  const { title, message } = announcementNotifyCopy({
+    title: params.title,
+    preview: params.message,
+    senderName: params.senderName,
+  });
   await createNotifications([
     {
-      title: params.title,
-      message: params.message,
+      title,
+      message,
       type: "announcement",
       targetRole: params.targetRole,
       targetUserId: params.targetUserId,

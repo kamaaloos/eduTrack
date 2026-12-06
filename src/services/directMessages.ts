@@ -61,5 +61,8 @@ export async function sendDirectMessage(
     targetUserId: recipientUserId,
     studentId,
     actorId: params.senderId ?? null,
+    senderName:
+      params.senderName?.trim() ||
+      (params.senderRole === "admin" ? "Admin" : "Teacher"),
   });
 }

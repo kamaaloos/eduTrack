@@ -395,6 +395,7 @@ export function useTeacherAcademic() {
           announcementTitle || t("teacher.academic.alerts.defaultAnnouncementTitle"),
         preview: announcementText.trim().slice(0, 160),
         actorId: user!.uid,
+        senderName: userData?.name || user?.email || t("common.teacher"),
       });
 
       setAnnouncementTitle("");
